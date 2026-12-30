@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer"><title>Who said it?</title>
+<meta name="description" content="Real messages from your group chat. Guess which mate sent each one.">
+<meta property="og:title" content="Who said it?"><meta property="og:description" content="Real messages from your group chat. Guess which mate sent each one."><meta property="og:type" content="website">
+<meta property="og:url" content="https://thomasrite.github.io/who-said-it/"><meta property="og:image" content="https://thomasrite.github.io/who-said-it/preview.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+@font-face{font-family:WSans;src:url(data:font/ttf;base64,{{SANS}})}@font-face{font-family:WSerif;src:url(data:font/ttf;base64,{{SERIF}})}@font-face{font-family:WMono;src:url(data:font/ttf;base64,{{MONO}})}
+:root{--ink:#1B1621;--milk:#FFF5DF;--orange:#FF522C;--lilac:#BFAAFF;--pink:#FFA5C4;--lime:#D8FC47;--blue:#4538D9;--yellow:#FFCB31;color-scheme:light}
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}
+body{font:700 18px/1.4 WSans,system-ui,sans-serif;letter-spacing:-.02em;color:var(--ink);background:var(--bg,var(--lime));min-height:100dvh;transition:background .25s}
+main{max-width:520px;min-height:100dvh;margin:auto;padding:22px 20px 28px;display:flex;flex-direction:column}
+.mono{font:400 14px/1.5 WMono,monospace;letter-spacing:0}
+h1{font-size:clamp(62px,19vw,96px);line-height:.88;letter-spacing:-.055em}i{font-family:WSerif,serif;letter-spacing:-.03em}
+h2{font-size:clamp(34px,10vw,50px);line-height:1;letter-spacing:-.045em}
+button,.file{font:700 19px/1.2 WSans,sans-serif;letter-spacing:-.02em;border:0;border-radius:99px;padding:17px 22px;min-height:56px;width:100%;background:var(--ink);color:var(--milk);cursor:pointer;display:block;text-align:center;position:relative}
+.soft{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2.5px var(--ink)}
+.file input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}:focus-visible,.file:focus-within{outline:4px solid var(--blue);outline-offset:3px}
+.stack{display:grid;gap:11px;margin-top:auto;padding-top:24px}
+.crowd{display:flex;justify-content:center;align-items:end;margin:26px 0 4px}.crowd svg{width:32%;margin:0 -2.5%}
+svg.d{overflow:visible}.eyes{transform-origin:center;animation:blink 4.2s infinite}@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.08)}}
+.top{display:flex;justify-content:space-between}
+.msg{background:var(--milk);border-radius:30px;padding:28px 24px;margin:20px 0 34px;position:relative;font-size:clamp(23px,6.6vw,31px);line-height:1.2;letter-spacing:-.035em;overflow-wrap:anywhere;min-height:150px;display:flex;align-items:center;white-space:pre-line}
+.msg:after{content:"";position:absolute;left:34px;bottom:-22px;border:12px solid transparent;border-top:14px solid var(--milk);border-left:14px solid var(--milk)}
+.names{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.names button{background:var(--c);color:var(--ink);border-radius:26px;padding:14px 10px 15px;overflow-wrap:anywhere}.names svg{width:62px;height:62px;display:block;margin:0 auto 8px}
+.names button:disabled{cursor:default}.names.wait button:not(.mine){opacity:.35}.names.shown button{opacity:.28}.names.shown .right{opacity:1;outline:5px solid var(--ink)}.names.shown .mine{opacity:1}
+.names .right svg{animation:hop .5s 2}@keyframes hop{50%{transform:translateY(-10px) scale(1.12)}}
+.verdict{min-height:92px;margin-top:20px;font-size:27px;line-height:1.1;letter-spacing:-.04em}.verdict .mono{margin-top:7px}
+.dots{display:inline-flex;gap:9px;background:var(--ink);border-radius:99px;padding:17px 22px}.dots b{width:12px;height:12px;border-radius:50%;background:var(--milk);animation:dot .8s infinite}.dots b:nth-child(2){animation-delay:.14s}.dots b:nth-child(3){animation-delay:.28s}@keyframes dot{40%{transform:translateY(-8px)}}
+.score{font-size:148px;line-height:.86;letter-spacing:-.07em;margin:18px 0 4px}.faces{display:grid;grid-template-columns:repeat(5,1fr);gap:8px 6px;margin:20px 0 22px;max-width:400px}.faces svg{width:100%;display:block;overflow:visible}.faces .yes{animation:hop .55s 1 backwards;animation-delay:calc(var(--i)*.07s)}
+.people{display:flex;flex-wrap:wrap;gap:9px;margin-top:16px}.people button{width:auto;min-height:46px;padding:11px 18px}.people [aria-pressed=false]{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2.5px var(--ink)}
+.bad{background:var(--ink);color:var(--milk);border-radius:20px;padding:14px 18px;margin-top:14px}a{color:inherit}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body><main id="app" aria-live="polite"></main>
+<script>
+const app=document.getElementById('app'),ROUNDS=10,DAYS=7,today=()=>Math.floor(Date.now()/864e5),INKS=['#FF522C','#4538D9','#1B1621','#FFA5C4','#BFAAFF','#FFCB31'],CARDS=['#BFAAFF','#FFA5C4','#FFCB31','#FFF5DF'],BACKS=['#FF522C','#BFAAFF','#D8FC47','#FFA5C4'];
+const el=(tag,o={},...kids)=>{const n=document.createElement(tag);for(const[k,v]of Object.entries(o))k==='on'?n.addEventListener(tag==='input'?'change':'click',v):k==='html'?n.innerHTML=v:k in n&&k!=='style'?n[k]=v:n.setAttribute(k,v);n.append(...kids.filter(x=>x!=null&&x!==false));return n};
+const show=(bg,...kids)=>{document.body.style.setProperty('--bg',bg);app.replaceChildren(...kids.filter(Boolean));scrollTo(0,0)};
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function dude(kind,col,face){const p=[];const N=kind%3===0?44:120;for(let i=0;i<N;i++){const a=i/N*Math.PI*2,r=kind%3===0?(i%2?35:47):kind%3===1?41+5*Math.sin(a*7):44;p.push((50+r*Math.cos(a)).toFixed(1)+','+(50+r*Math.sin(a)*(kind%3===2?.78:1)).toFixed(1))}
+  const dark=['#FFA5C4','#FFCB31','#BFAAFF'].includes(col)?'#1B1621':'#1B1621',look=face==='up'?[0,-3]:[3,2];
+  return `<svg class="d" viewBox="0 0 100 100" aria-hidden="true"><polygon points="${p.join(' ')}" fill="${col}"/><g class="eyes" style="animation-delay:${-kind*.7}s"><ellipse cx="38" cy="47" rx="11" ry="14" fill="#FFF5DF"/><ellipse cx="63" cy="47" rx="11" ry="14" fill="#FFF5DF"/><ellipse cx="${38+look[0]}" cy="${47+look[1]}" rx="5.5" ry="7.5" fill="${dark}"/><ellipse cx="${63+look[0]}" cy="${47+look[1]}" rx="5.5" ry="7.5" fill="${dark}"/></g></svg>`}
+
+// One face per round: chuffed if you got it, out cold if you didn't.
+function result(ok,i){const col=ok?['#FF522C','#4538D9','#D8FC47','#FFCB31'][i%4]:'#1B1621',N=i%3===0?44:120,p=[];for(let k=0;k<N;k++){const a=k/N*Math.PI*2,r=i%3===0?(k%2?37:48):i%3===1?42+5*Math.sin(a*7):45;p.push((50+r*Math.cos(a)).toFixed(1)+','+(50+r*Math.sin(a)*(i%3===2?.84:1)).toFixed(1))}
+  const cross=x=>`<path d="M${x-7} 37l14 14m0-14l-14 14" stroke="#FFF5DF" stroke-width="5" stroke-linecap="round"/>`;
+  const face=ok?`<ellipse cx="38" cy="43" rx="10" ry="12.5" fill="#FFF5DF"/><ellipse cx="62" cy="43" rx="10" ry="12.5" fill="#FFF5DF"/><circle cx="40" cy="44" r="5.5" fill="#1B1621"/><circle cx="64" cy="44" r="5.5" fill="#1B1621"/><path d="M37 61q13 17 26 0z" fill="#1B1621"/>`:cross(37)+cross(63)+'<path d="M40 66q10-8 20 0" stroke="#FFF5DF" stroke-width="4.5" fill="none" stroke-linecap="round"/>';
+  return `<svg viewBox="0 0 100 100" class="${ok?'yes':''}" style="--i:${i}"><g${ok?'':` transform="rotate(${i%2?12:-14} 50 50)"`}><polygon points="${p.join(' ')}" fill="${col}"/>${face}</g></svg>`}
+
+// Reading a WhatsApp export, all on this device.
+const HEAD=/^\[?\d{1,4}[\/.\-]\d{1,2}[\/.\-]\d{1,4},?\s+(\d{1,2})[:.](\d{2})(?:[:.]\d{2})?\s*([ap]\.?\s?m\.?)?\]?\s*(?:-\s*)?(.+)$/i;
+const NOTICE=/end-to-end encrypted|created (?:this )?group|added |removed |joined using| left\.?$|changed (?:the|this|their|your)|now an admin|deleted this|message was deleted|omitted|attached/i;
+const TENDER=/\b(?:died|dead|death|funeral|cancer|hospital|surgery|diagnos\w*|pregnan\w*|miscarr\w*|suicid\w*|depress\w*|anxiety|therap\w*|divorc\w*|cheat\w*|abus\w*|rape\w*|assault\w*|police|arrest\w*|rehab|overdose|password|passcode|pin|sort code|account number|address|postcode|salary|debt)\b/i;
+const DULL=/^(?:happy birthday|merry christmas|good morning|thank|thanks|see you|sounds good|on my way|no worries|yeah|yes|ok|haha)/i;
+const LEAD=/^(?:big|little|lil|wee|old|young|mr|mrs|ms|miss|dr|uncle|aunty|auntie|aunt|nan|nana|cousin|the)$/i;
+function parse(text){const out=[];let held;for(const raw of text.split(/\r?\n/)){const line=raw.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g,'').replace(/[\u00a0\u202f]/g,' ').trim(),m=HEAD.exec(line);
+    if(!m){if(held)held.text+='\n'+line;continue}held=null;const cut=m[4].indexOf(': ');if(cut<1||cut>80)continue;
+    let h=+m[1];if(m[3])h=h%12+(/p/i.test(m[3])?12:0);const body=m[4].slice(cut+2);
+    if(raw.includes(': \u200e')&&NOTICE.test(body))continue;
+    held={who:m[4].slice(0,cut).trim(),text:body.trim(),at:`${h%12||12}:${m[2]}${h<12?'am':'pm'}`};out.push(held)}return out}
+function firstNames(full){const bits=full.map(f=>(f.normalize('NFC').match(/\p{L}+(?:['’.-]\p{L}+)*/gu)||[]).map(w=>w===w.toLowerCase()?w[0].toUpperCase()+w.slice(1):w)),first=bits.map(b=>b.slice(0,b.length>1&&LEAD.test(b[0])?2:1).join(' ').slice(0,16)),used=new Set;
+  return first.map((n,i)=>{if(!n)n='Unknown '+full[i].replace(/\D/g,'').slice(-3);else if(first.filter(x=>x.toLowerCase()===n.toLowerCase()).length>1&&bits[i].length>1)n+=' '+bits[i].at(-1)[0].toUpperCase();const base=n;let k=2;while(used.has(n.toLowerCase()))n=base+' '+k++;used.add(n.toLowerCase());return n})}
+function rate(t,names){ // Higher means more likely to be worth guessing.
+  const words=t.split(/\s+/).length;if(t.length<14||t.length>170||words<4||t.split('\n').length>3)return -1;
+  if(/https?:|www\.|@|(?:\d[\s().-]*){6}|omitted|attached|<|>/i.test(t)||TENDER.test(t)||DULL.test(t))return -1;
+  if(names.some(n=>n.length>2&&t.toLowerCase().includes(n.toLowerCase())))return -1;
+  return 1+(/\b(?:fuck\w*|shit\w*|twat|bollocks|wank\w*|arse\w*|bastard\w*|ffs)\b/i.test(t)?2:0)+(/[!?]/.test(t)?.6:0)+(/\b(?:never|always|literally|actually|honestly|accidentally|apparently|imagine|why|who|cannot|refuse|hate|love)\b/i.test(t)?1.2:0)+(/\b(?:i|my|me|i'm|i’m)\b/i.test(t)?.8:0)+(words>=6&&words<=22?1:0)+(t===t.toUpperCase()?1.5:0)}
+const LAUGH=/😂|🤣|😭|💀|\b(?:(?:ha|ah){2,}h?|l+o+l+|lmf?ao+|i['’]?m (?:crying|dead|screaming)|crying|howling|creasing)\b/i;
+function laughs(all){ // The best judge of what's funny is who laughed. Credit goes to the last thing someone else said.
+  const got=new Map;all.forEach((m,i)=>{if(!LAUGH.test(m.text)||m.text.length>60)return;for(let j=i-1;j>=Math.max(0,i-6);j--){const b=all[j];if(b.who===m.who||(LAUGH.test(b.text)&&b.text.length<=30))continue;if(!got.has(b))got.set(b,new Set);got.get(b).add(m.who);break}});return got}
+function pickRounds(all,people){const funny=laughs(all);const names=people.map(p=>p.name),pool={};const seen=new Set;for(const m of all){const p=people.find(p=>p.full===m.who),k=m.text.toLowerCase();if(!p||seen.has(k))continue;const s=rate(m.text,names);if(s<0)continue;seen.add(k);(pool[p.name]??=[]).push({t:m.text,w:p.name,a:m.at,s:s+Math.min(3,funny.get(m)?.size||0)*2.5+Math.random()*2.5})}
+  const able=Object.keys(pool);for(const n of able)pool[n].sort((a,b)=>b.s-a.s);const out=[];let lap=0;while(out.length<ROUNDS&&lap<ROUNDS){for(const n of shuffle(able))if(pool[n][lap]&&out.length<ROUNDS)out.push(pool[n][lap]);lap++}
+  return shuffle(out).map(({t,w,a})=>({t,a,w,o:shuffle([w,...shuffle(names.filter(n=>n!==w)).slice(0,3)])}))}
+const inflate=async(b,mode='deflate-raw')=>new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream(mode))).arrayBuffer());
+async function unzip(buf){const d=new DataView(buf);let e=buf.byteLength-22;while(e>=0&&d.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw Error('That ZIP won’t open. Export the chat again.');let at=d.getUint32(e+16,true);const n=d.getUint16(e+10,true),found=[];
+  for(let i=0;i<n;i++){const method=d.getUint16(at+10,true),size=d.getUint32(at+20,true),nl=d.getUint16(at+28,true),name=new TextDecoder().decode(new Uint8Array(buf,at+46,nl)),off=d.getUint32(at+42,true);if(/\.txt$/i.test(name))found.push({name,method,size,off});at+=46+nl+d.getUint16(at+30,true)+d.getUint16(at+32,true)}
+  const f=found.find(f=>/_chat\.txt$/.test(f.name))||found[0];if(!f)throw Error('There’s no chat in that ZIP. Export it from WhatsApp without media.');const start=f.off+30+d.getUint16(f.off+26,true)+d.getUint16(f.off+28,true),raw=new Uint8Array(buf,start,f.size);return new TextDecoder().decode(f.method?await inflate(raw):raw)}
+// A game is packed after the # in the link. Browsers never send that part to the website.
+async function pack(g){const z=new Uint8Array(await new Response(new Blob([JSON.stringify(g)]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());let s='';for(const b of z)s+=String.fromCharCode(b);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+async function unpack(s){const z=Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)),g=JSON.parse(new TextDecoder().decode(await inflate(z)));if(!Array.isArray(g.r)||!g.r.length||g.r.some(r=>typeof r.t!=='string'||!Array.isArray(r.o)||!r.o.includes(r.w)))throw 0;if(!(today()-g.d<=DAYS))throw 'old';return g}
+
+const MADE={sample:true,r:[["I’ve had one pint and I’m texting my boss","2:14am","Sam"],["does anyone actually like Coldplay or are we all just being polite","11:52pm","Jess"],["I will be five minutes","7:40pm","Ben"],["Hi all. Just seen these 214 messages. Is everyone ok?","6:15pm","Priya"],["WHO HAS MY GOOD LADLE","9:03am","Maya"],["not being funny but I could beat a goose in a fight","1:31am","Sam"],["I’ve made a spreadsheet for the barbecue","8:02am","Jess"],["just leaving now","8:55pm","Ben"],["I accidentally liked his photo from 2017. I’m moving house","12:47am","Maya"],["Lovely to see you all. I left at nine","10:20am","Priya"]].map(([t,a,w])=>({t,a,w,o:shuffle([w,...shuffle(['Sam','Jess','Ben','Priya','Maya'].filter(n=>n!==w)).slice(0,3)])}))};
+let chat,people=[],me='';
+function home(err){me='';show('#D8FC47',el('h1',{html:'Who<br><i>said it?</i>'}),el('div',{className:'crowd',html:dude(0,'#FF522C')+dude(1,'#1B1621')+dude(2,'#4538D9')}),
+  el('p',{},'Real messages from your group chat. Guess which mate sent each one. Find out who you barely know.'),err&&el('p',{className:'bad'},err),
+  el('div',{className:'stack'},el('label',{className:'file'},'Use our group chat',el('input',{type:'file',accept:'.zip,.txt',on:load})),el('button',{className:'soft',on:()=>play(MADE)},'Try a made-up group'),
+  el('p',{className:'mono'},'In WhatsApp: open the group, tap its name, Export chat, Without media. The chat stays on this device. It’s a joke for adults, so check your group is up for it.'),el('p',{className:'mono'},el('a',{href:'https://x.com/thomasdomais',rel:'noopener noreferrer'},'Made by @thomasdomais'))))}
+async function load(e){const f=e.target.files[0];if(!f)return;try{const buf=await f.arrayBuffer(),zip=new Uint8Array(buf,0,2);chat=parse(zip[0]===80&&zip[1]===75?await unzip(buf):new TextDecoder().decode(buf));
+  const count={};for(const m of chat)count[m.who]=(count[m.who]||0)+1;const full=Object.keys(count).sort((a,b)=>count[b]-count[a]);if(!full.length)throw Error('That doesn’t look like a WhatsApp chat. Export it again without media.');
+  const names=firstNames(full);people=full.map((x,i)=>({full:x,name:names[i],on:true}));setup()}catch(x){home(x.message||'That file won’t open.')}}
+function setup(){const chips=el('div',{className:'people'}),go=el('button',{on:()=>start()},'Play'),note=el('p',{className:'mono',style:'margin-top:14px'});
+  const draw=()=>{chips.replaceChildren(...people.map(p=>{const b=el('button',{on:()=>{me=me===p.name?'':p.name;draw()}},p.name);b.setAttribute('aria-pressed',me===p.name);return b}));note.textContent=me?`Your own messages won’t come up, ${me}.`:'Pick yourself, or skip it.'};draw();
+  show('#BFAAFF',el('h2',{html:'Which one<br><i>are you?</i>'}),chips,note,el('div',{className:'stack'},go,el('button',{className:'soft',on:()=>home()},'Use a different chat')))}
+function start(){const others=people.filter(p=>p.name!==me);const r=pickRounds(chat,others);if(others.length<3)return home('You need at least three other people in the chat.');if(r.length<5)return home('There aren’t enough good messages in that chat to make a game.');play({r,by:me})}
+function play(game,i=0,got=[]){const r=game.r[i],names=el('div',{className:'names'}),verdict=el('div',{className:'verdict'}),order=[...new Set(game.r.flatMap(x=>x.o))].sort();
+  r.o.forEach((n,k)=>{const id=order.indexOf(n),b=el('button',{html:dude(id,INKS[id%INKS.length]),on:()=>guess(n,b)},n);b.style.setProperty('--c',CARDS[k]===BACKS[i%4]?'#D8FC47':CARDS[k]);b.dataset.n=n;names.append(b)});
+  show(BACKS[i%4],el('div',{className:'top mono'},el('span',{},`${i+1} of ${game.r.length}`),el('span',{},`${got.filter(Boolean).length} right`)),el('div',{className:'msg'},r.t),names,verdict);
+  function guess(n,b){for(const x of names.children)x.disabled=true;b.classList.add('mine');names.classList.add('wait');verdict.innerHTML='<span class="dots" aria-label="Checking"><b></b><b></b><b></b></span>';
+    setTimeout(()=>{const ok=n===r.w;got[i]=ok;names.classList.replace('wait','shown');for(const x of names.children)if(x.dataset.n===r.w)x.classList.add('right');
+      const last=i+1===game.r.length;verdict.replaceChildren(el('div',{},ok?['Yep. ','Correct. ','Got them. ','Obviously. '][i%4]:['Nope. ','Wrong. ','Not even close. ','Oh dear. '][i%4],el('i',{},r.w+'.')),el('div',{className:'mono'},`Sent at ${r.a}`));
+      const next=el('button',{style:'margin-top:16px',on:()=>last?finish(game,got):play(game,i+1,got)},last?'See how you did':'Next');app.append(next);
+      if(!game.sample&&!game.from)app.append(el('button',{className:'soft',style:'margin-top:11px',on:e=>{r.skip=!r.skip;e.currentTarget.textContent=r.skip?'Left out. Tap to put it back':'Leave this out when I share it'}},'Leave this out when I share it'));
+      next.focus({preventScroll:true});next.scrollIntoView({block:'nearest',behavior:'smooth'})},1300)}}
+function finish(game,got){const n=got.filter(Boolean).length,total=got.length,share=n/total,miss={};game.r.forEach((r,i)=>{if(!got[i])miss[r.w]=(miss[r.w]||0)+1});const worst=Object.keys(miss).sort((a,b)=>miss[b]-miss[a])[0];
+  const title=share===1?['Knows|too much','Put the phone down.']:share>=.7?['Actually|listens','Suspicious, but well done.']:share>=.4?['Skims|the chat','You’ve been replying “haha” and hoping.']:['Basically|a stranger','Who added you?'];
+  const row=got.map(x=>x?'👀':'💀').join(''),say=el('p',{className:'mono',role:'status'}),[a,b]=title[0].split('|');
+  const beat=game.from&&game.by&&game.s!=null?(n>game.s?`You beat ${game.by}, who got ${game.s}.`:n===game.s?`You tied with ${game.by}.`:`${game.by} got ${game.s}. Embarrassing.`):null;
+  const text=`Who said it? ${n}/${total}\n${row}\n${title[0].replace('|',' ')}${worst?`. I don’t know ${worst} at all`:''}`;
+  const put=async(t,ok)=>{try{await navigator.clipboard.writeText(t);say.textContent=ok}catch{say.textContent=t}};
+  const send=async()=>{const r=game.r.filter(x=>!x.skip).map(({t,a,w,o})=>({t,a,w,o}));if(r.length<3)return say.textContent='Leave at least three in.';if(!/^http/.test(location.protocol))return say.textContent='This works once the page is online.';
+    const kept=game.r.map((x,i)=>x.skip?0:+!!got[i]).reduce((p,c)=>p+c,0),url=location.href.split('#')[0]+'#g='+await pack({r,by:game.by||'',s:kept,d:today()});const t=`${text}\n\nYour turn: ${url}`;if(navigator.share)try{return await navigator.share({text:t})}catch(e){if(e.name==='AbortError')return}put(t,'Copied. Paste it in the group.')};
+  show('#FFA5C4',el('p',{className:'mono'},'You got'),el('div',{className:'score'},`${n}/${total}`),el('div',{className:'faces','aria-hidden':'true',html:got.map(result).join('')}),el('h2',{},a+' ',el('i',{},b)),el('p',{style:'margin-top:12px'},title[1]),beat&&el('p',{style:'margin-top:8px'},beat),worst&&el('p',{style:'margin-top:8px'},`You don’t know ${worst} at all.`),
+    el('div',{className:'stack'},!game.sample&&!game.from&&el('button',{on:send},'Send it to the group'),(game.sample||game.from)&&el('button',{on:()=>put(text,'Copied.')},'Copy my score'),
+      el('button',{className:'soft',on:()=>chat&&!game.from?start():home()},chat&&!game.from?'New messages':game.sample?'Use our group chat':'Make one for another group'),
+      !game.sample&&!game.from&&el('p',{className:'mono'},'The link works for 7 days. It has these messages inside it, so anyone you send it to can read them.'),say))}
+function invite(g){g.from=true;show('#D8FC47',el('h1',{html:'Who<br><i>said it?</i>'}),el('div',{className:'crowd',html:dude(0,'#FF522C')+dude(1,'#1B1621')+dude(2,'#4538D9')}),el('p',{style:'font-size:23px;line-height:1.2'},g.by&&g.s!=null?`${g.by} got ${g.s} out of ${g.r.length}. Beat that.`:`${g.r.length} messages from your group. Who sent them?`),el('div',{className:'stack'},el('button',{on:()=>play(g)},'Go on then')))}
+(async()=>{const m=/^#g=([\w-]+)$/.exec(location.hash);if(m)try{return invite(await unpack(m[1]))}catch(e){return home(e==='old'?'That game has finished. Make a new one.':'That link is broken or got cut short. Ask them to send it again.')}home()})();
+</script></body></html>
